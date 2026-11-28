@@ -6,3 +6,12 @@
   .stagefoot { left: 8px; right: 8px; }
   .camtools button { width: clamp(30px, 9vw, 36px); height: 40px; }
 }
+
+.heading { display: grid; grid-template-columns: auto 1fr auto; gap: 20px; }
+.author-credit { margin: 0; padding-left: 18px; border-left: 1px solid #9aadb9; font-size: 15px; line-height: 1.45; }
+.author-credit strong, .author-credit span { display: block; }
+@media (max-width: 850px) {
+  .heading { grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+  .heading #help { grid-column: 2; grid-row: 1; }
+  .author-credit { grid-column: 1 / -1; grid-row: 2; padding: 0; border: 0; }
+}

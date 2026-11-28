@@ -36,7 +36,7 @@ async function init(){
  const canvas=$('canvas'),stage=canvas.parentElement;
  let renderer;try{renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true})}catch{renderer=softwareRenderer(T,canvas)}renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));renderer.setClearColor(0x000000,0);renderer.outputColorSpace=T.SRGBColorSpace;
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(36,1,.4,6000),orbit=new OrbitControls(camera,canvas);
- orbit.enableDamping=true;orbit.enablePan=false;orbit.minDistance=6;orbit.maxDistance=2200;
+ orbit.enableDamping=true;orbit.enablePan=true;orbit.minDistance=6;orbit.maxDistance=2200;
  scene.add(new T.HemisphereLight(0xf5fbff,0xb7bdc3,2));
  const light=new T.DirectionalLight(0xffffff,2.3);light.position.set(-360,650,470);scene.add(light);
  const fill=new T.DirectionalLight(0xd2eaff,1.1);fill.position.set(420,280,-400);scene.add(fill);
@@ -90,11 +90,25 @@ async function init(){
  $('back').onclick=()=>setView('all');$('help').onclick=()=>$('guide').showModal();
  $('speed').oninput=()=>{rate=Math.pow((path?.duration||3600)/60,+$('speed').value/100);ui();};
  $('zoomIn').onclick=()=>zoom(.8);$('zoomOut').onclick=()=>zoom(1.25);$('reset').onclick=()=>frame();
+ const shiftDirections = {left: [-1, 0], right: [1, 0], up: [0, 1], down: [0, -1]};
+ for (const button of document.querySelectorAll('[data-shift]')) {
+   button.onclick = () => {
+     slide = false;
+     const [x, y] = shiftDirections[button.dataset.shift];
+     const visibleHeight = 2 * camera.position.distanceTo(orbit.target) * Math.tan(T.MathUtils.degToRad(camera.fov / 2));
+     const step = visibleHeight * Math.min(camera.aspect, 1) * 0.12;
+     const offset = new T.Vector3(-x * step, -y * step, 0).applyQuaternion(camera.quaternion);
+     camera.position.add(offset);
+     orbit.target.add(offset);
+     orbit.update();
+   };
+ }
  function zoom(f){slide=false;const v=camera.position.clone().sub(orbit.target);camera.position.copy(orbit.target).add(v.setLength(T.MathUtils.clamp(v.length()*f,6,2200)));orbit.update();}
  orbit.addEventListener('start',()=>{slide=false});
  const ray=new T.Raycaster();let start;
- canvas.onpointerdown=e=>{start=[e.clientX,e.clientY]};
- canvas.onpointerup=e=>{if(view!=='all'||!start||Math.hypot(e.clientX-start[0],e.clientY-start[1])>5)return;const b=canvas.getBoundingClientRect();ray.setFromCamera(new T.Vector2((e.clientX-b.left)/b.width*2-1,1-(e.clientY-b.top)/b.height*2),camera);
+ canvas.onpointerdown=e=>{start=e.isPrimary && e.button===0 ? [e.clientX,e.clientY,e.pointerId] : null;};
+ canvas.onpointercancel=()=>{start=null};
+ canvas.onpointerup=e=>{const tap=start;start=null;if(view!=='all'||!tap||e.pointerId!==tap[2]||Math.hypot(e.clientX-tap[0],e.clientY-tap[1])>5)return;const b=canvas.getBoundingClientRect();ray.setFromCamera(new T.Vector2((e.clientX-b.left)/b.width*2-1,1-(e.clientY-b.top)/b.height*2),camera);
    const hit=ray.intersectObject(machine.root,true)[0];for(let n=hit?.object;n;n=n.parent){if(parts[n.userData.part]){setView(n.userData.part);break}}};
  new ResizeObserver(resize).observe(stage);
  const headBefore=new T.Vector3(),headAfter=new T.Vector3();let lastUi=0;function tick(now){requestAnimationFrame(tick);const dt=prev?(now-prev)/1000:0;prev=now;
